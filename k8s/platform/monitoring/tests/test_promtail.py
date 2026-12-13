@@ -3,9 +3,11 @@
 import json
 import os
 import re
+import selectors
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -68,15 +70,75 @@ def replay(app: str, records: list[str], namespace: str = "ankilabs") -> str:
         input_text = "".join(
             f"2026-11-13T18:00:00.000000000Z stderr F {record}\n" for record in records
         )
-        result = subprocess.run(
-            [binary, "-config.file", str(config_path), "-stdin", "-dry-run"],
-            input=input_text,
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=30,
+        command = [binary, "-config.file", str(config_path), "-stdin", "-dry-run"]
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            bufsize=0,
         )
-        return ANSI.sub("", result.stdout)
+        assert process.stdin is not None
+        assert process.stdout is not None
+        assert process.stderr is not None
+        output = bytearray()
+        errors = bytearray()
+        pending = bytearray()
+        entries = 0
+        selector = selectors.DefaultSelector()
+        selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+        selector.register(process.stderr, selectors.EVENT_READ, "stderr")
+        try:
+            process.stdin.write(input_text.encode())
+            process.stdin.flush()
+            deadline = time.monotonic() + 30
+            while entries < len(records):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                events = selector.select(remaining)
+                if not events:
+                    break
+                for key, _ in events:
+                    chunk = os.read(key.fileobj.fileno(), 4096)
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    if key.data == "stderr":
+                        errors.extend(chunk)
+                        continue
+                    output.extend(chunk)
+                    pending.extend(chunk)
+                    while b"\n" in pending:
+                        line, _, rest = pending.partition(b"\n")
+                        pending = bytearray(rest)
+                        if b"\t" in line:
+                            entries += 1
+            process.stdin.close()
+            process.stdin = None
+            try:
+                tail, error_tail = process.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+                raise
+        finally:
+            selector.close()
+
+        output.extend(tail)
+        errors.extend(error_tail)
+        entries = sum(b"\t" in line for line in output.splitlines())
+        if process.returncode:
+            raise subprocess.CalledProcessError(
+                process.returncode, command, output=bytes(output), stderr=bytes(errors)
+            )
+        if entries != len(records):
+            raise RuntimeError(
+                f"Promtail emitted {entries} of {len(records)} expected entries; "
+                f"stdout={output.decode(errors='replace')!r}, "
+                f"stderr={errors.decode(errors='replace')!r}"
+            )
+        return ANSI.sub("", output.decode())
 
 
 class PromtailReplayTests(unittest.TestCase):
