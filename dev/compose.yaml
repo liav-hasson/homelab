@@ -1,4 +1,5 @@
-# Local development stack only; never deployed. Expects the app repos cloned next to homelab/.
+# Local development stack only; never deployed. Defaults to app repos cloned next to homelab/.
+# Set ANKILABS_REPOS_DIR to the directory containing the app repos when using another clone layout.
 #   docker compose -f dev/compose.yaml up -d --build
 name: ankilabs-dev
 
@@ -90,7 +91,7 @@ services:
 
   authorization:
     build:
-      context: ../../ankilabs-authorization
+      context: ${ANKILABS_REPOS_DIR:-../..}/ankilabs-authorization
     environment:
       LLM_PROXY_URL: http://litellm:4000
       LLM_PROXY_KEY: sk-dev-authorization-service
@@ -102,7 +103,7 @@ services:
 
   ai-card-actions:
     build:
-      context: ../../ankilabs-ai-card-actions
+      context: ${ANKILABS_REPOS_DIR:-../..}/ankilabs-ai-card-actions
     environment:
       LLM_PROXY_URL: http://litellm:4000
       FEATURE_FLAGS: '{"ai_actions": true, "ai_speech": true}'
@@ -125,7 +126,7 @@ services:
   # The frontend's dev server proxies /api to localhost:8000.
   api-gateway:
     build:
-      context: ../../ankilabs-api-gateway
+      context: ${ANKILABS_REPOS_DIR:-../..}/ankilabs-api-gateway
     environment:
       DICTIONARY_LOOKUP_URL: http://dictionary-lookup:8000
       SENTENCE_LOOKUP_URL: http://sentence-lookup:8000
@@ -140,7 +141,7 @@ services:
 
   dictionary-lookup:
     build:
-      context: ../../ankilabs-dictionary
+      context: ${ANKILABS_REPOS_DIR:-../..}/ankilabs-dictionary
       dockerfile: lookup.Dockerfile
     environment:
       DATABASE_URL: postgresql://ankilabs:ankilabs-dev@postgres:5432/ankilabs
@@ -152,7 +153,7 @@ services:
 
   sentence-lookup:
     build:
-      context: ../../ankilabs-sentences
+      context: ${ANKILABS_REPOS_DIR:-../..}/ankilabs-sentences
       dockerfile: lookup.Dockerfile
     environment:
       DATABASE_URL: postgresql://ankilabs:ankilabs-dev@postgres:5432/ankilabs
