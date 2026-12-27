@@ -25,8 +25,8 @@ spec:
   values:
     image:
       repository: ghcr.io/liav-hasson/ankilabs/frontend
-      tag: "0.1.91" # {"$imagepolicy": "ankilabs:frontend:tag"}
-      digest: "sha256:a4541e256cae1d3f8350ed3dc350d7bc761e34766cc2154999fe17edd72c502d" # {"$imagepolicy": "ankilabs:frontend:digest"}
+      tag: "0.1.94" # {"$imagepolicy": "ankilabs:frontend:tag"}
+      digest: "sha256:69b263ccd6d2e35dd26378a080577e60bf58405398ae52a5953a4fe23ce7c46c" # {"$imagepolicy": "ankilabs:frontend:digest"}
     containerPort: 8080
     resources:
       requests:
