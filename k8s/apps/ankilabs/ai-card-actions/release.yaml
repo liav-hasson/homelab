@@ -36,10 +36,10 @@ spec:
       - name: LLM_PROXY_TIMEOUT_SECONDS
         value: "75"
       # Per action: a logical LiteLLM model (see llm-proxy/release.yaml), an optional reasoning-effort override
-      # (null keeps the model's default), and an output-token cap bounding one request's cost.
+      # (null keeps the model's default), an output-token cap, and optional web search (adds latency and cost).
       - name: AI_ACTIONS
         value: >-
-          {"sentences": {"model": "ankilabs-medium", "reasoning_effort": null, "max_output_tokens": 6000},
+          {"sentences": {"model": "ankilabs-medium", "reasoning_effort": null, "max_output_tokens": 6000, "web_search": true},
 
 
 
@@ -47,7 +47,7 @@ spec:
 
 
 
-           "notes": {"model": "ankilabs-medium", "reasoning_effort": null, "max_output_tokens": 8000},
+           "notes": {"model": "ankilabs-medium", "reasoning_effort": null, "max_output_tokens": 8000, "web_search": true},
            "review": {"model": "ankilabs-medium", "reasoning_effort": null, "max_output_tokens": 6000}}
       - name: SENTENCE_COUNT
         value: "10"
