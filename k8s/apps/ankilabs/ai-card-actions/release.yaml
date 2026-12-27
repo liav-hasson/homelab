@@ -27,8 +27,8 @@ spec:
   values:
     image:
       repository: ghcr.io/liav-hasson/ankilabs/ai-card-actions
-      tag: "0.1.18" # {"$imagepolicy": "ankilabs:ai-card-actions:tag"}
-      digest: "sha256:983af504b093430c5f115358daa876b777661a1296413a853b3286babaa62287" # {"$imagepolicy": "ankilabs:ai-card-actions:digest"}
+      tag: "0.1.20" # {"$imagepolicy": "ankilabs:ai-card-actions:tag"}
+      digest: "sha256:ada108ba23155756ce9a888bb19070088ee48a4ef0d63b5e63ba94abd50fa2ba" # {"$imagepolicy": "ankilabs:ai-card-actions:digest"}
     env:
       - name: LLM_PROXY_URL
         value: http://llm-proxy
@@ -40,6 +40,7 @@ spec:
       - name: AI_ACTIONS
         value: >-
           {"sentences": {"model": "ankilabs-medium", "reasoning_effort": null, "max_output_tokens": 6000, "web_search": true},
+
 
 
 
@@ -62,6 +63,7 @@ spec:
       - name: SPEECH
         value: >-
           {"model": "ankilabs-tts", "max_characters": 500, "response_format": "mp3",
+
 
 
 
