@@ -27,8 +27,8 @@ spec:
   values:
     image:
       repository: ghcr.io/liav-hasson/ankilabs/sentence-lookup
-      tag: "0.1.22" # {"$imagepolicy": "ankilabs:sentence-lookup:tag"}
-      digest: "sha256:dc39f6734cd2d9c18ca8bc9e51cf825c96ec97f19759a06600733896a2996ea9" # {"$imagepolicy": "ankilabs:sentence-lookup:digest"}
+      tag: "0.1.24" # {"$imagepolicy": "ankilabs:sentence-lookup:tag"}
+      digest: "sha256:cddcbe6decbb53b4391e02b81198029a6cda707f47fe5fec154e259c27ba9506" # {"$imagepolicy": "ankilabs:sentence-lookup:digest"}
     env:
       - name: DATABASE_URL
         valueFrom:
