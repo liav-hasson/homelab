@@ -25,8 +25,8 @@ spec:
   values:
     image:
       repository: ghcr.io/liav-hasson/ankilabs/anki-exchange
-      tag: "0.1.21" # {"$imagepolicy": "ankilabs:anki-exchange:tag"}
-      digest: "sha256:a81217c43512d977940b6e11ef3db3edc7b6ffa7cdc584c0d77c1a8418a4793d" # {"$imagepolicy": "ankilabs:anki-exchange:digest"}
+      tag: "0.1.23" # {"$imagepolicy": "ankilabs:anki-exchange:tag"}
+      digest: "sha256:1cdc7fdbc5f78e6ba21da82c414ddb3d7c41a1009fd4636a87e0f8a95a8ea6a1" # {"$imagepolicy": "ankilabs:anki-exchange:digest"}
     resources:
       requests:
         cpu: 10m
