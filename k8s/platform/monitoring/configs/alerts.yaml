@@ -22,6 +22,39 @@ spec:
             description: CPU usage has been above 90% for 5 minutes.
             dashboard_url: https://grafana.ankilabs.org/d/homelab-overview
             runbook_url: https://github.com/liav-hasson/homelab/blob/main/k8s/platform/monitoring/runbook.md#resources
+        - alert: NodeCPUTemperatureWarning
+          # Keep the ranges disjoint: 90°C resets warning and starts the critical timer.
+          expr: |
+            (max by (instance) (
+              node_hwmon_temp_celsius
+              and on (job, instance, chip) node_hwmon_chip_names{chip_name="coretemp"}
+            ) >= 80) < 90
+          for: 5m
+          labels:
+            scope: nodes
+            severity: warning
+          annotations:
+            name: Node CPU temperature high
+            subject: '{{ $labels.instance }} · {{ printf "%.1f" $value }}°C'
+            description: The hottest CPU sensor has been at least 80°C and below 90°C for 5 minutes.
+            dashboard_url: https://grafana.ankilabs.org/d/homelab-overview
+            runbook_url: https://github.com/liav-hasson/homelab/blob/main/k8s/platform/monitoring/runbook.md#cpu-temperature
+        - alert: NodeCPUTemperatureCritical
+          expr: |
+            max by (instance) (
+              node_hwmon_temp_celsius
+              and on (job, instance, chip) node_hwmon_chip_names{chip_name="coretemp"}
+            ) >= 90
+          for: 5m
+          labels:
+            scope: nodes
+            severity: critical
+          annotations:
+            name: Node CPU temperature critical
+            subject: '{{ $labels.instance }} · {{ printf "%.1f" $value }}°C'
+            description: The hottest CPU sensor has been at least 90°C for 5 minutes.
+            dashboard_url: https://grafana.ankilabs.org/d/homelab-overview
+            runbook_url: https://github.com/liav-hasson/homelab/blob/main/k8s/platform/monitoring/runbook.md#cpu-temperature
         - alert: NodeHighMemory
           expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
           for: 5m

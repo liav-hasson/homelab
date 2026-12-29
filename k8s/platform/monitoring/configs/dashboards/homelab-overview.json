@@ -180,14 +180,33 @@
       "targets": [{"refId": "A", "expr": "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[$__rate_interval]))", "legendFormat": "{{namespace}} {{pod}}"}]
     },
     {
+      "id": 25, "type": "timeseries", "title": "Node CPU temperature",
+      "description": "Hottest Intel coretemp CPU sensor per node. Dashed lines mark 80°C (warning) and 90°C (critical); alerts require 5 minutes in the respective range. Missing data means the CPU temperature is unknown.",
+      "gridPos": {"x": 0, "y": 31, "w": 16, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "celsius", "custom": {"axisSoftMax": 95, "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10, "showPoints": "never", "spanNulls": false, "stacking": {"mode": "none", "group": "A"}, "thresholdsStyle": {"mode": "dashed"}}, "color": {"mode": "palette-classic"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 80}, {"color": "red", "value": 90}]}}, "overrides": []},
+      "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": []}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"refId": "A", "expr": "max by (instance) (node_hwmon_temp_celsius and on (job, instance, chip) node_hwmon_chip_names{chip_name=\"coretemp\"})", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "id": 26, "type": "timeseries", "title": "CPU thermal throttling",
+      "description": "Thermal throttle events summed over all CPU cores, per node in each bar (15 minutes, longer on wide ranges). Any bar means the CPU slowed itself down because cooling could not keep up; check fans and airflow even if no temperature alert fired.",
+      "gridPos": {"x": 16, "y": 31, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 80, "showPoints": "never", "spanNulls": false, "stacking": {"mode": "normal", "group": "A"}, "barAlignment": -1}, "color": {"mode": "palette-classic"}, "min": 0}, "overrides": []},
+      "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": []}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "interval": "15m",
+      "targets": [{"refId": "A", "expr": "sum by (instance) (increase(node_cpu_core_throttles_total[$__rate_interval]))", "legendFormat": "{{instance}}"}]
+    },
+    {
       "id": 21, "type": "row", "title": "Capacity and coverage", "collapsed": false,
-      "gridPos": {"x": 0, "y": 31, "w": 24, "h": 1},
+      "gridPos": {"x": 0, "y": 39, "w": 24, "h": 1},
       "panels": []
     },
     {
       "id": 22, "type": "bargauge", "title": "Persistent volumes used",
       "description": "Disk space each claim's volume uses (du every 5 minutes) as a share of its requested size. openebs-hostpath does not enforce the size, so over 100% means the volume outgrew its request; Platform - Storage has the shared node disk. Missing means unknown, not empty.",
-      "gridPos": {"x": 0, "y": 32, "w": 12, "h": 9},
+      "gridPos": {"x": 0, "y": 40, "w": 12, "h": 9},
       "datasource": {"type": "prometheus", "uid": "${metrics}"},
       "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 80}, {"color": "red", "value": 90}]}}, "overrides": []},
       "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "namePlacement": "auto", "showUnfilled": true, "sizing": "auto", "minVizWidth": 8, "minVizHeight": 16, "maxVizHeight": 300, "legend": {"showLegend": false, "displayMode": "list", "placement": "bottom", "calcs": []}},
@@ -196,7 +215,7 @@
     {
       "id": 23, "type": "state-timeline", "title": "Node pressure",
       "description": "Memory, disk and PID pressure the kubelet reports per node. Red means pods may be evicted; free that resource first.",
-      "gridPos": {"x": 12, "y": 32, "w": 12, "h": 9},
+      "gridPos": {"x": 12, "y": 40, "w": 12, "h": 9},
       "datasource": {"type": "prometheus", "uid": "${metrics}"},
       "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "blue"}, "mappings": [{"type": "value", "options": {"0": {"text": "OK", "color": "green", "index": 0}, "1": {"text": "Pressure", "color": "red", "index": 1}}}], "custom": {"lineWidth": 0, "fillOpacity": 75}}, "overrides": []},
       "options": {"showValue": "auto", "rowHeight": 0.85, "mergeValues": true, "alignValue": "left", "legend": {"showLegend": false, "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single", "sort": "none"}},
@@ -205,7 +224,7 @@
     {
       "id": 24, "type": "table", "title": "Scrape coverage",
       "description": "Every Prometheus scrape target, failed first. A target missing here is unknown, not healthy; check this before trusting any other chart.",
-      "gridPos": {"x": 0, "y": 41, "w": 24, "h": 9},
+      "gridPos": {"x": 0, "y": 49, "w": 24, "h": 9},
       "datasource": {"type": "prometheus", "uid": "${metrics}"},
       "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false, "filterable": true}}, "overrides": [{"matcher": {"id": "byName", "options": "State"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Down", "color": "red", "index": 0}, "1": {"text": "Up", "color": "green", "index": 1}}}]}, {"id": "custom.cellOptions", "value": {"type": "color-background", "mode": "basic"}}]}]},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false, "reducer": ["sum"], "countRows": false, "fields": ""}, "sortBy": [{"displayName": "State", "desc": false}]},

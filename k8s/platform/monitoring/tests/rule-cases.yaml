@@ -2,6 +2,85 @@
 # lists only the annotations that use $value or a conditional.
 evaluation_interval: 1m
 tests:
+  - name: cpu-temperature-uses-the-hottest-coretemp-sensor-per-node
+    interval: 1m
+    input_series:
+      - series: 'node_hwmon_chip_names{job="node-exporter",instance="hot",chip="platform_coretemp_0",chip_name="coretemp"}'
+        values: "1+0x5"
+      - series: 'node_hwmon_temp_celsius{job="node-exporter",instance="hot",chip="platform_coretemp_0",sensor="temp1"}'
+        values: "85+0x5"
+      - series: 'node_hwmon_temp_celsius{job="node-exporter",instance="hot",chip="platform_coretemp_0",sensor="temp2"}'
+        values: "90+0x5"
+      - series: 'node_hwmon_chip_names{job="node-exporter",instance="warm",chip="platform_coretemp_0",chip_name="coretemp"}'
+        values: "1+0x5"
+      - series: 'node_hwmon_temp_celsius{job="node-exporter",instance="warm",chip="platform_coretemp_0",sensor="temp1"}'
+        values: "80+0x5"
+      - series: 'node_hwmon_chip_names{job="node-exporter",instance="warm",chip="pci_gpu",chip_name="amdgpu"}'
+        values: "1+0x5"
+      - series: 'node_hwmon_temp_celsius{job="node-exporter",instance="warm",chip="pci_gpu",sensor="temp1"}'
+        values: "100+0x5"
+      - series: 'node_hwmon_temp_celsius{job="node-exporter",instance="unmatched",chip="platform_coretemp_0",sensor="temp1"}'
+        values: "100+0x5"
+    alert_rule_test:
+      - eval_time: 4m30s
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts: []
+      - eval_time: 4m30s
+        alertname: NodeCPUTemperatureCritical
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts:
+          - exp_labels: {instance: warm, scope: nodes, severity: warning}
+            exp_annotations:
+              subject: warm · 80.0°C
+      - eval_time: 5m
+        alertname: NodeCPUTemperatureCritical
+        exp_alerts:
+          - exp_labels: {instance: hot, scope: nodes, severity: critical}
+            exp_annotations:
+              subject: hot · 90.0°C
+  - name: cpu-temperature-restarts-the-timer-when-severity-changes
+    interval: 1m
+    input_series:
+      - series: 'node_hwmon_chip_names{job="node-exporter",instance="cycling",chip="platform_coretemp_0",chip_name="coretemp"}'
+        values: "1+0x18"
+      - series: 'node_hwmon_temp_celsius{job="node-exporter",instance="cycling",chip="platform_coretemp_0",sensor="temp1"}'
+        values: "80+0x5 95+0x5 89+0x5 79"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts:
+          - exp_labels: {instance: cycling, scope: nodes, severity: warning}
+            exp_annotations:
+              subject: cycling · 80.0°C
+      - eval_time: 6m
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts: []
+      - eval_time: 10m30s
+        alertname: NodeCPUTemperatureCritical
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: NodeCPUTemperatureCritical
+        exp_alerts:
+          - exp_labels: {instance: cycling, scope: nodes, severity: critical}
+            exp_annotations:
+              subject: cycling · 95.0°C
+      - eval_time: 12m
+        alertname: NodeCPUTemperatureCritical
+        exp_alerts: []
+      - eval_time: 16m30s
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts:
+          - exp_labels: {instance: cycling, scope: nodes, severity: warning}
+            exp_annotations:
+              subject: cycling · 89.0°C
+      - eval_time: 18m
+        alertname: NodeCPUTemperatureWarning
+        exp_alerts: []
   - name: a-single-low-traffic-server-failure-is-visible
     interval: 1m
     input_series:

@@ -300,8 +300,8 @@ The suite includes local JSON-contract/schema/unique-UID/layout checks
 tags and runbook links against this file's headings, exact per-folder
 provisioning and its sidecar settings, namespace/privacy/routing guards, `helm lint` and
 `helm template` for the PostgreSQL, LLM Proxy, Envoy and Cloudflare charts, monitoring-only `kustomize build`,
-`promtool check rules` for alerts **and all dashboard PromQL**, twenty-three real
-Prometheus evaluator cases, the Discord title/message templates rendered by
+`promtool check rules` for alerts **and all dashboard PromQL**, real Prometheus
+evaluator cases, the Discord title/message templates rendered by
 Alertmanager's own `amtool` (see [Alerts](#alerts)), the node-exporter volume-usage sidecar's pinned
 privileges and one run of its script over a synthetic volume tree (checked
 with `promtool check metrics`; it needs `sh` and `du`), and actual Promtail
@@ -502,6 +502,8 @@ message follows within 5 minutes.
 | Alert | Discord name | Fires when | First checks |
 | --- | --- | --- | --- |
 | `NodeHighCPU` | Node CPU high | Node CPU above 90% for 5 minutes | Competing workloads before resizing ([Resources](#resources)) |
+| `NodeCPUTemperatureWarning` | Node CPU temperature high | Hottest CPU sensor at least 80°C and below 90°C for 5 minutes | Fans, airflow and CPU load before changing thresholds ([CPU temperature](#cpu-temperature)) |
+| `NodeCPUTemperatureCritical` | Node CPU temperature critical | Hottest CPU sensor at least 90°C for 5 minutes | Fans, airflow and CPU load before changing thresholds ([CPU temperature](#cpu-temperature)) |
 | `NodeHighMemory` | Node memory high | Node memory above 90% for 5 minutes | Working sets and OOM events ([Resources](#resources)) |
 | `NodeFilesystemLowSpace` | Node disk low | Below 15% free for 10 minutes | The growing volume before deleting data; every openebs-hostpath volume shares this disk ([Storage](#storage)) |
 | `NodeFilesystemFillingUp` | Node disk filling up | The 6-hour trend fills the disk within 3 days, for an hour | Confirm the trend; restores and image pulls cause short bursts ([Storage](#storage)) |
@@ -589,8 +591,8 @@ Start here. The top rows are the at-a-glance view: node CPU, memory and
 filesystem gauges, scrape targets up/down, firing alerts, unready workloads,
 and one tile per area (AnkiLabs and QuizLabs replicas ready, Flux objects
 ready, weakest tunnel replica) that opens its dashboard when clicked. Below are
-the active alert list, workload availability, trends, volume usage, node
-pressure and scrape coverage. Availability is Kubernetes readiness, not a
+the active alert list, workload availability, trends (including CPU temperature
+and thermal throttling), volume usage, node pressure and scrape coverage. Availability is Kubernetes readiness, not a
 synthetic user journey. Firing alerts leave out the always-on Watchdog and
 InfoInhibitor and show 0 only while Watchdog fires, so an empty tile means rule
 evaluation itself is unknown. Then go to Platform - Edge for Envoy and
@@ -972,6 +974,45 @@ restarts, OOM reasons, working set versus configured limits, node pressure and
 volume capacity. Confirm a recent restart alongside a last-terminated OOM reason;
 the latter alone can be stale. Missing resource limits/volume metrics stay absent.
 Investigate cause before changing resources, retries or timeouts.
+
+### CPU temperature
+
+In Homelab Overview → Trends, **Node CPU temperature** shows the hottest
+package or core sensor per node, in Celsius, using the same query as the alerts
+(grouped by the node-exporter `instance`, as in the other node panels). Only
+Intel `coretemp` sensors are included; GPU, board and generic thermal-zone
+readings are excluded.
+
+Next to it, **CPU thermal throttling** counts the throttle events node-exporter
+reads from `/sys/devices/system/cpu/cpu*/thermal_throttle`, summed over all
+cores. Any throttling means the CPU already lowered its clock to cool down,
+even when the temperature stays below the alert thresholds.
+
+`NodeCPUTemperatureWarning` fires after 5 minutes at 80°C or higher but below
+90°C. `NodeCPUTemperatureCritical` fires after 5 minutes at 90°C or higher.
+Both use the node Discord receiver. When a node reaches 90°C, warning clears
+or resets immediately and the critical timer starts. When it drops back into
+the warning range, warning needs a fresh 5 minutes. There is only one severity
+per node at a time, and neither fires while the new range is pending.
+
+An authorized operator can run this read-only query in Prometheus or Grafana
+Explore to confirm a plausible reading for each expected Intel node:
+
+```promql
+max by (instance) (
+  node_hwmon_temp_celsius
+  and on (job, instance, chip) node_hwmon_chip_names{chip_name="coretemp"}
+)
+```
+
+An empty result or a missing node means unknown, not cool. Check the Scrape
+coverage table first. If node-exporter is up, query
+`node_hwmon_chip_names{chip_name="coretemp"}` and `node_hwmon_temp_celsius`
+separately and check that `job`, `instance` and `chip` match. On the host, verify
+that the Linux `coretemp` driver exposes a `coretemp` entry with `temp*_input`
+files under `/sys/class/hwmon` and that the exporter can read that sysfs tree.
+If the node is hot, compare with Node CPU busy and check fan operation, airflow
+and cooler condition before changing thresholds.
 
 ## Storage
 
