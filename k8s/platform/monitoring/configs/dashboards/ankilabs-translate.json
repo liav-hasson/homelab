@@ -1,0 +1,148 @@
+{
+  "uid": "ankilabs-translate",
+  "title": "AnkiLabs - Translate",
+  "description": "Dictionary-first translate lookups on the API Gateway, Google Cloud Translation fallback usage, and the monthly character budget. Missing data is unknown, never zero.",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "tags": ["homelab-monitoring", "ankilabs", "translate"],
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {"from": "now-24h", "to": "now"},
+  "links": [
+    {"type": "link", "title": "Runbook", "tooltip": "How to read this dashboard", "url": "https://github.com/liav-hasson/homelab/blob/main/k8s/platform/monitoring/runbook.md#ankilabs-translate", "icon": "doc", "targetBlank": true},
+    {"type": "dashboards", "tags": ["homelab-monitoring"], "title": "Monitoring", "asDropdown": true, "keepTime": true, "includeVars": true}
+  ],
+  "templating": {"list": [
+    {"name": "metrics", "label": "Prometheus", "type": "datasource", "query": "prometheus"}
+  ]},
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Month-to-date characters",
+      "description": "Google Translate characters spent in the current UTC month, read from the durable budget store. Empty means the gateway scrape or budget store is missing.",
+      "gridPos": {"x": 0, "y": 0, "w": 4, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 400000}, {"color": "red", "value": 475000}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "graphMode": "area", "colorMode": "value", "justifyMode": "auto", "textMode": "auto", "orientation": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "expr": "ankilabs_api_gateway_translate_budget_used{namespace=\"ankilabs\"}", "legendFormat": "used"}
+      ]
+    },
+    {
+      "id": 2, "type": "gauge", "title": "Free-tier share (500k)",
+      "description": "Month-to-date Google characters against the 500,000 free-tier cap. Orange from 80% (400,000) and red from 95% (475,000); the gateway itself stops at TRANSLATE_MONTHLY_CHAR_BUDGET (450,000).",
+      "gridPos": {"x": 4, "y": 0, "w": 5, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 1, "min": 0, "max": 1, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.8}, {"color": "red", "value": 0.95}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showThresholdLabels": false, "showThresholdMarkers": true, "orientation": "auto"},
+      "targets": [
+        {"refId": "A", "expr": "ankilabs_api_gateway_translate_budget_used{namespace=\"ankilabs\"} / 500000", "legendFormat": "free-tier share"}
+      ]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Budget remaining",
+      "description": "Characters left under the gateway monthly budget. Zero with a reachable store means the Google fallback is refusing new spend; empty means the scrape or store is missing.",
+      "gridPos": {"x": 9, "y": 0, "w": 4, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 1}, {"color": "green", "value": 45000}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "graphMode": "none", "colorMode": "value", "justifyMode": "auto", "textMode": "value_and_name", "orientation": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "expr": "ankilabs_api_gateway_translate_budget_remaining{namespace=\"ankilabs\"}", "legendFormat": "remaining"},
+        {"refId": "B", "expr": "ankilabs_api_gateway_translate_budget_limit{namespace=\"ankilabs\"}", "legendFormat": "limit"}
+      ]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Projected month-end usage",
+      "description": "Linear projection of month-to-date Google characters to the end of the UTC month. Orange from 400,000 and red from 475,000 of the 500,000 free tier.",
+      "gridPos": {"x": 13, "y": 0, "w": 5, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 400000}, {"color": "red", "value": 475000}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "graphMode": "none", "colorMode": "value", "justifyMode": "auto", "textMode": "auto", "orientation": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "expr": "ankilabs_api_gateway_translate_budget_used{namespace=\"ankilabs\"} * scalar(days_in_month()) / scalar(day_of_month())", "legendFormat": "projected"}
+      ]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Dictionary hit rate",
+      "description": "Share of translate lookups answered from the dictionary over the dashboard range. Cache hits, machine answers and misses stay in the denominator; empty means no lookups.",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 1, "min": 0, "max": 1, "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}, {"color": "green", "value": 0.5}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "graphMode": "area", "colorMode": "value", "justifyMode": "auto", "textMode": "auto", "orientation": "auto", "wideLayout": true, "showPercentChange": false},
+      "targets": [
+        {"refId": "A", "expr": "sum ((ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\",origin=\"dictionary\"} unless ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\",origin=\"dictionary\"} offset $__range) or increase(ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\",origin=\"dictionary\"}[$__range])) / (sum ((ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\"} unless ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\"} offset $__range) or increase(ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\"}[$__range])) > 0)", "legendFormat": "dictionary hit rate"}
+      ]
+    },
+    {
+      "id": 6, "type": "row", "title": "Usage", "collapsed": false,
+      "gridPos": {"x": 0, "y": 5, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Daily Google characters",
+      "description": "Characters sent to Google Cloud Translation per day. Window counts keep the first spend after a daily reboot and can be fractional.",
+      "gridPos": {"x": 0, "y": 6, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "interval": "1d",
+      "maxDataPoints": 48,
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "custom": {"drawStyle": "bars", "barAlignment": -1, "fillOpacity": 80, "lineWidth": 1, "gradientMode": "none", "stacking": {"mode": "none", "group": "A"}}}, "overrides": []},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": ["sum"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "expr": "sum ((ankilabs_api_gateway_translate_google_characters_total{namespace=\"ankilabs\"} unless ankilabs_api_gateway_translate_google_characters_total{namespace=\"ankilabs\"} offset $__interval) or increase(ankilabs_api_gateway_translate_google_characters_total{namespace=\"ankilabs\"}[$__interval]))", "legendFormat": "characters"}
+      ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Characters by language pair",
+      "description": "Google Translate characters per bar, stacked by source and target language. Window counts keep the first spend after a restart.",
+      "gridPos": {"x": 12, "y": 6, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "interval": "2m",
+      "maxDataPoints": 48,
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "custom": {"drawStyle": "bars", "barAlignment": -1, "fillOpacity": 80, "lineWidth": 1, "gradientMode": "none", "stacking": {"mode": "normal", "group": "A"}}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["sum"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "expr": "sum by (source, target) ((ankilabs_api_gateway_translate_google_characters_total{namespace=\"ankilabs\"} unless ankilabs_api_gateway_translate_google_characters_total{namespace=\"ankilabs\"} offset $__interval) or increase(ankilabs_api_gateway_translate_google_characters_total{namespace=\"ankilabs\"}[$__interval]))", "legendFormat": "{{source}} → {{target}}"}
+      ]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Google requests by outcome",
+      "description": "Google fallback attempts per bar stacked by outcome: ok, quota_exceeded, rate_limited, unavailable, and Usage Code gate failures.",
+      "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "interval": "2m",
+      "maxDataPoints": 48,
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "custom": {"drawStyle": "bars", "barAlignment": -1, "fillOpacity": 80, "lineWidth": 1, "gradientMode": "none", "stacking": {"mode": "normal", "group": "A"}}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["sum"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"refId": "A", "expr": "sum by (outcome) ((ankilabs_api_gateway_translate_google_requests_total{namespace=\"ankilabs\"} unless ankilabs_api_gateway_translate_google_requests_total{namespace=\"ankilabs\"} offset $__interval) or increase(ankilabs_api_gateway_translate_google_requests_total{namespace=\"ankilabs\"}[$__interval]))", "legendFormat": "{{outcome}}"}
+      ]
+    },
+    {
+      "id": 10, "type": "piechart", "title": "Lookup origin mix",
+      "description": "Translate lookup answers over the dashboard range by origin: dictionary, machine, cache_hit and miss. Dictionary hit rate is the dictionary slice.",
+      "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "color": {"mode": "palette-classic"}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "pieType": "donut", "legend": {"displayMode": "table", "placement": "right", "showLegend": true, "values": ["value", "percent"]}, "tooltip": {"mode": "single", "sort": "none"}, "displayLabels": ["name", "percent"]},
+      "targets": [
+        {"refId": "A", "expr": "sum by (origin) ((ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\"} unless ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\"} offset $__range) or increase(ankilabs_api_gateway_translate_lookups_total{namespace=\"ankilabs\"}[$__range]))", "instant": true, "legendFormat": "{{origin}}"}
+      ]
+    },
+    {
+      "id": 11, "type": "row", "title": "Health", "collapsed": false,
+      "gridPos": {"x": 0, "y": 22, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 12, "type": "state-timeline", "title": "Scrape health",
+      "description": "Whether Prometheus could scrape API Gateway metrics: up or down per pod. A gap is unknown, not healthy; AnkiLabsScrapeFailed alerts on down.",
+      "gridPos": {"x": 0, "y": 23, "w": 24, "h": 6},
+      "datasource": {"type": "prometheus", "uid": "${metrics}"},
+      "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "green"}, "mappings": [{"type": "value", "options": {"0": {"text": "down", "color": "red", "index": 0}, "1": {"text": "up", "color": "green", "index": 1}}}], "custom": {"lineWidth": 0, "fillOpacity": 70}}, "overrides": []},
+      "options": {"showValue": "auto", "rowHeight": 0.8, "mergeValues": true, "alignValue": "left", "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false, "calcs": []}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"refId": "A", "expr": "up{namespace=\"ankilabs\",job=\"monitoring/ankilabs-api-gateway\"}", "legendFormat": "{{pod}}"}
+      ]
+    }
+  ]
+}

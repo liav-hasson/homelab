@@ -1,0 +1,98 @@
+# Creates the api_gateway Postgres role on the shared ankilabs database and keeps its password
+# in sync with Secret api-gateway-translate. The Postgres init script runs only on an empty
+# volume, so this Job is what provisions the role on the existing cluster (same pattern as
+# llm-proxy's bootstrap Job). The gateway creates translate_char_budget itself.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: api-gateway-db-bootstrap
+  namespace: ankilabs
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-gateway-db-bootstrap
+        app.kubernetes.io/instance: api-gateway
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bootstrap
+          image: postgres:18.6
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              # DATABASE_URL is postgresql://api_gateway:<password>@postgres:5432/ankilabs
+              # with a URL-safe password, so the password is the field between the first
+              # colon-separated userinfo and the host.
+              userinfo=${DATABASE_URL#postgresql://}
+              userpass=${userinfo%@*}
+              role=${userpass%%:*}
+              pw=${userpass#*:}
+              if [ "$role" != "api_gateway" ] || [ -z "$pw" ] || [ "$pw" = "$userpass" ]; then
+                echo "DATABASE_URL must be postgresql://api_gateway:<password>@postgres:5432/ankilabs" >&2
+                exit 1
+              fi
+              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"; do
+                sleep 2
+              done
+              psql -v ON_ERROR_STOP=1 -v role="$role" -v pw="$pw" --host "$PGHOST" --port "$PGPORT" \
+                --username "$PGUSER" --dbname "$PGDATABASE" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', :'role') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role')\gexec
+              ALTER ROLE :"role" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+                CONNECTION LIMIT 5 PASSWORD :'pw';
+              GRANT CONNECT ON DATABASE ankilabs TO :"role";
+              GRANT USAGE, CREATE ON SCHEMA public TO :"role";
+              SQL
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGPORT
+              value: "5432"
+            - name: PGUSER
+              value: ankilabs
+            - name: PGDATABASE
+              value: ankilabs
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: api-gateway-translate
+                  key: DATABASE_URL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: run
+              mountPath: /var/run/postgresql
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: run
+          emptyDir:
+            sizeLimit: 16Mi

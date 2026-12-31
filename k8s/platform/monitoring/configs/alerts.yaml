@@ -227,6 +227,25 @@ spec:
             description: No metrics target is discovered for this service for 5 minutes.
             dashboard_url: https://grafana.ankilabs.org/d/ankilabs-service-health
             runbook_url: https://github.com/liav-hasson/homelab/blob/main/k8s/platform/monitoring/runbook.md#telemetry
+        - alert: AnkiLabsTranslateBudgetHigh
+          expr: |
+            (
+              ankilabs_api_gateway_translate_budget_used{namespace="ankilabs"}
+              /
+              ankilabs_api_gateway_translate_budget_limit{namespace="ankilabs"}
+            ) > 0.8
+            and
+            ankilabs_api_gateway_translate_budget_limit{namespace="ankilabs"} > 0
+          for: 5m
+          labels:
+            scope: applications
+            severity: warning
+          annotations:
+            name: Translate budget high
+            subject: '{{ $labels.pod }}'
+            description: Google Translate character spend has been above 80% of the monthly budget for 5 minutes.
+            dashboard_url: https://grafana.ankilabs.org/d/ankilabs-translate
+            runbook_url: https://github.com/liav-hasson/homelab/blob/main/k8s/platform/monitoring/runbook.md#translate
         - alert: AnkiLabsAIErrorRatioHigh
           # Window counts include a series first seen inside the window (its first error precedes its first scrape).
           # Usage Code errors and ai_refused are user or model outcomes, not failures of the AI path.

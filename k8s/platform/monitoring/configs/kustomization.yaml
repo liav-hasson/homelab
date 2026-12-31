@@ -17,6 +17,7 @@ configMapGenerator:
       - dashboards/ankilabs-service-health.json
       - dashboards/ankilabs-search-postgres.json
       - dashboards/ankilabs-ai.json
+      - dashboards/ankilabs-translate.json
     options:
       labels:
         grafana_dashboard: "1"

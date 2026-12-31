@@ -440,6 +440,36 @@ tests:
       - eval_time: 8m
         alertname: AnkiLabsAIErrorRatioHigh
         exp_alerts: []
+  - name: translate-budget-above-eighty-percent-alerts
+    interval: 1m
+    input_series:
+      - series: 'ankilabs_api_gateway_translate_budget_used{namespace="ankilabs",pod="api-gateway-fixture"}'
+        values: "360001+0x10"
+      - series: 'ankilabs_api_gateway_translate_budget_limit{namespace="ankilabs",pod="api-gateway-fixture"}'
+        values: "450000+0x10"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: AnkiLabsTranslateBudgetHigh
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: AnkiLabsTranslateBudgetHigh
+        exp_alerts:
+          - exp_labels:
+              namespace: ankilabs
+              pod: api-gateway-fixture
+              scope: applications
+              severity: warning
+  - name: translate-budget-at-eighty-percent-does-not-alert
+    interval: 1m
+    input_series:
+      - series: 'ankilabs_api_gateway_translate_budget_used{namespace="ankilabs",pod="api-gateway-fixture"}'
+        values: "360000+0x10"
+      - series: 'ankilabs_api_gateway_translate_budget_limit{namespace="ankilabs",pod="api-gateway-fixture"}'
+        values: "450000+0x10"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AnkiLabsTranslateBudgetHigh
+        exp_alerts: []
   - name: ai-error-ratio-at-or-below-twenty-percent-does-not-alert
     interval: 1m
     input_series:

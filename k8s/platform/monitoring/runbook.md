@@ -516,6 +516,7 @@ message follows within 5 minutes.
 | `AnkiLabsScrapeFailed` | AnkiLabs metrics scrape failing | A target failed scrapes for 3 minutes | Target error, named port, network policy, exporter credentials ([Telemetry](#telemetry)) |
 | `AnkiLabsExpectedTargetMissing` | AnkiLabs metrics target missing | No target for a service for 5 minutes | PodMonitor selection, desired replicas, the postgres-monitoring Secret ([Telemetry](#telemetry)) |
 | `AnkiLabsAIErrorRatioHigh` | AnkiLabs AI calls failing | Over 20% of an action's LLM calls failed in 15 minutes (3 or more calls) | Errors by code, especially `ai_timeout`, and LiteLLM's duration ([AI](#ai)) |
+| `AnkiLabsTranslateBudgetHigh` | Translate budget high | Google Translate spend above 80% of the monthly character budget for 5 minutes | Budget gauges, Google outcomes and whether the budget store is reachable ([Translate](#translate)) |
 | `ApplicationDeploymentUnavailable` | Deployment unavailable | No available replica for 5 minutes | Rollout conditions and namespace logs ([Resources](#resources)) |
 | `ApplicationOOMKilled` | Container OOM killed | Last termination was an OOM kill, with a recent restart | Memory against its limit before changing limits ([Resources](#resources)) |
 | `LookupPoolWaiting` | Lookup DB pool waiting | Pool waiters for 3 minutes | Pool size and acquire samples, PostgreSQL activity ([Database](#database)) |
@@ -527,13 +528,13 @@ message follows within 5 minutes.
 
 ## Dashboards
 
-Seven dashboards are provisioned from `configs/dashboards/*.json` and two
+Eight dashboards are provisioned from `configs/dashboards/*.json` and two
 unmodified upstream Flux dashboards from `configs/dashboards/vendor/`, one
 ConfigMap per Grafana folder:
 
 | Folder | Dashboards |
 | --- | --- |
-| AnkiLabs | AnkiLabs - Service Health, AnkiLabs - Search & PostgreSQL, AnkiLabs - AI |
+| AnkiLabs | AnkiLabs - Service Health, AnkiLabs - Search & PostgreSQL, AnkiLabs - AI, AnkiLabs - Translate |
 | QuizLabs | QuizLabs - Overview |
 | Platform | Homelab Overview, Platform - Edge, Platform - Storage, Flux Cluster Stats, Flux Control Plane |
 
@@ -599,7 +600,8 @@ evaluation itself is unknown. Then go to Platform - Edge for Envoy and
 cloudflared; Flux Cluster Stats and Flux Control Plane for Flux;
 Platform - Storage for disk space, volumes and I/O; AnkiLabs - Service Health
 for request failures; AnkiLabs - Search & PostgreSQL for lookup stages and
-pools; AnkiLabs - AI for AI calls, Usage Codes and spend; QuizLabs - Overview
+pools; AnkiLabs - AI for AI calls, Usage Codes and spend; AnkiLabs - Translate
+for dictionary-first lookups and the Google character budget; QuizLabs - Overview
 for the legacy stack. Node and pod alerts link here; their steps are under
 [Resources](#resources).
 
@@ -779,6 +781,23 @@ and LiteLLM spend, and the collapsed logs.
   They show the current state, not the dashboard range.
 
 Incident steps and the LiteLLM database access are under [AI](#ai).
+
+### AnkiLabs Translate
+
+API Gateway translate metrics, scoped to `ankilabs`. The top row is month-to-date
+Google characters, the share of the 500,000 free-tier cap (orange at 80%, red at
+95%), remaining budget, a linear month-end projection, and the dictionary hit
+rate. Daily character bars, characters by language pair, Google outcomes and
+the lookup origin mix follow. Window counts include a series first seen inside
+the window, so the first spend after a daily reboot is not lost.
+
+The budget gauges are read from PostgreSQL on each scrape, so they survive a
+process restart. When the store is unreachable the gateway reports used equal
+to the limit and remaining 0, which also fires `AnkiLabsTranslateBudgetHigh`.
+`machine_translate` stays off until the owner turns it on; while it is off the
+lookup route is dictionary-only and Google spend stays at zero.
+
+Incident steps are under [Translate](#translate).
 
 ### QuizLabs Overview
 
@@ -974,6 +993,26 @@ kubectl -n monitoring rollout restart deployment/kube-prometheus-stack-grafana
 
 Between the two steps the LiteLLM panels fail authentication; nothing else is
 affected.
+
+## Translate
+
+Use AnkiLabs - Translate. `POST /api/v1/translate/lookup` looks the text up in
+the dictionary first and calls Google Cloud Translation only when
+`machine_translate` is on, the dictionary misses, and the request carries a
+valid Usage Code. The monthly character counter lives in PostgreSQL table
+`translate_char_budget`, which the gateway creates.
+
+`AnkiLabsTranslateBudgetHigh` fires when `budget_used / budget_limit` stays
+above 0.8 for 5 minutes. Check whether Google fallback is actually enabled,
+whether the budget store is reachable (unreachable store reports used = limit),
+and the Google outcome bars (`quota_exceeded`, `unavailable`).
+
+The gateway reads `GOOGLE_TRANSLATE_API_KEY` and `DATABASE_URL` from Secret
+`ankilabs/api-gateway-translate`. The committed Google key is a placeholder;
+replace it with `sops k8s/apps/ankilabs/api-gateway/secrets.yaml` before
+turning `machine_translate` on. The `api_gateway` role is created by Job
+`api-gateway-db-bootstrap` from that Secret's `DATABASE_URL`. If the Job
+failed, read `kubectl -n ankilabs logs job/api-gateway-db-bootstrap`.
 
 ## Resources
 

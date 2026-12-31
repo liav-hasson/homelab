@@ -186,7 +186,7 @@ class RenderTests(unittest.TestCase):
         )
 
     def test_monitoring_kustomize_build(self) -> None:
-        """Resolve nine dashboards (two vendored), one ConfigMap per folder, no secrets."""
+        """Resolve ten dashboards (two vendored), one ConfigMap per folder, no secrets."""
         output = run_tool("kustomize", ["build", str(MONITORING / "configs")])
         resources = load_kustomize_documents(output)
         dashboards = {
@@ -202,6 +202,7 @@ class RenderTests(unittest.TestCase):
                     "ankilabs-service-health.json",
                     "ankilabs-search-postgres.json",
                     "ankilabs-ai.json",
+                    "ankilabs-translate.json",
                 },
                 "QuizLabs": {"quizlabs-overview.json"},
                 "Platform": {
