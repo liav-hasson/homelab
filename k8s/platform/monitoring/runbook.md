@@ -812,6 +812,14 @@ Check Prometheus target errors first, then PodMonitor selection/named ports,
 network-policy sources, rollout state and exporter logs. Do not “fix” a failed
 monitoring login by supplying superuser credentials.
 
+Control-plane scrapes (controller-manager `:10257`, scheduler `:10259`, etcd
+`:2381`) target the node IP. kubeadm binds those ports to localhost until
+`kubeadm/expose-control-plane-metrics.sh` is run on the node; that host step
+is documented in `kubeadm/README.md` because Flux cannot apply kubeadm
+config or static-pod manifests. kube-proxy is not scraped: Calico eBPF
+replaces it, and `kubeProxy.enabled: false` removes the empty ServiceMonitor
+and `KubeProxyDown`.
+
 For QuizLabs edge panels, verify the `envoy_cluster_name` series are prefixed
 `httproute/quizlabs/quizlabs/`; rule 0 is backend, rule 1 Socket.IO, rule 2 frontend.
 This is the pinned Envoy Gateway route-destination naming convention. If a future
