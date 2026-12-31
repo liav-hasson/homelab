@@ -27,8 +27,8 @@ spec:
   values:
     image:
       repository: ghcr.io/liav-hasson/ankilabs/api-gateway
-      tag: "0.1.53" # {"$imagepolicy": "ankilabs:api-gateway:tag"}
-      digest: "sha256:499d5b02c705389f8d29d930568d505e6ebbd0d0b1817d09255091ae0f7fa515" # {"$imagepolicy": "ankilabs:api-gateway:digest"}
+      tag: "0.1.49" # {"$imagepolicy": "ankilabs:api-gateway:tag"}
+      digest: "sha256:ef1ce6b36b1861f16bd430c8ee6a8f3d86a4980ee69da1f8368ae81fd7b83d8d" # {"$imagepolicy": "ankilabs:api-gateway:digest"}
     env:
       - name: DICTIONARY_LOOKUP_URL
         value: http://dictionary-lookup
