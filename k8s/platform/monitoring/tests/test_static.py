@@ -20,11 +20,17 @@ EXPECTED = {
     "ankilabs-service-health": "AnkiLabs - Service Health",
     "ankilabs-search-postgres": "AnkiLabs - Search & PostgreSQL",
     "ankilabs-ai": "AnkiLabs - AI",
+    "ankilabs-translate": "AnkiLabs - Translate",
     "quizlabs-overview": "QuizLabs - Overview",
 }
 # Grafana folder of each dashboard, set by its ConfigMap's folder annotation.
 FOLDERS = {
-    "AnkiLabs": {"ankilabs-service-health", "ankilabs-search-postgres", "ankilabs-ai"},
+    "AnkiLabs": {
+        "ankilabs-service-health",
+        "ankilabs-search-postgres",
+        "ankilabs-ai",
+        "ankilabs-translate",
+    },
     "QuizLabs": {"quizlabs-overview"},
     "Platform": {"homelab-overview", "platform-delivery-edge", "platform-storage"},
 }

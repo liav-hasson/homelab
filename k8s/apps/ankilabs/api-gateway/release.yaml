@@ -5,6 +5,8 @@ metadata:
   namespace: ankilabs
 spec:
   interval: 1h
+  dependsOn:
+    - name: postgres
   chart:
     spec:
       chart: k8s/apps/ankilabs/charts/ankilabs-service
@@ -38,6 +40,24 @@ spec:
         value: http://authorization
       - name: AI_CARD_ACTIONS_URL
         value: http://ai-card-actions
+      - name: GOOGLE_TRANSLATE_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: api-gateway-translate
+            key: GOOGLE_TRANSLATE_API_KEY
+      - name: DATABASE_URL
+        valueFrom:
+          secretKeyRef:
+            name: api-gateway-translate
+            key: DATABASE_URL
+      - name: TRANSLATE_MONTHLY_CHAR_BUDGET
+        value: "450000"
+      - name: TRANSLATE_MAX_CHARS
+        value: "500"
+      - name: TRANSLATE_TIMEOUT_SECONDS
+        value: "5"
+      - name: TRANSLATE_RATE_LIMIT_PER_MINUTE
+        value: "30"
       # DEBUG also logs request content (lookup queries and AI inputs); INFO logs only fingerprints and request IDs.
       - name: LOG_LEVEL
         value: INFO

@@ -1,5 +1,5 @@
-# PostgreSQL serves lookups, LLM Proxy/bootstrap, the separate monitoring exporter, and Grafana's LiteLLM datasource.
-# It makes no outbound connections.
+# PostgreSQL serves lookups, API Gateway translate budget, LLM Proxy/bootstrap, the separate monitoring exporter,
+# and Grafana's LiteLLM datasource. It makes no outbound connections.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -20,6 +20,12 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: sentence-lookup
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-db-bootstrap
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: llm-proxy

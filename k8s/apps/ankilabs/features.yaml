@@ -13,3 +13,4 @@ data:
       anki_export: true
       ai_actions: true
       ai_speech: true
+      machine_translate: false
