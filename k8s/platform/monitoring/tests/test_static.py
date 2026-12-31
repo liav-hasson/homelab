@@ -454,6 +454,27 @@ class MonitoringContractTests(unittest.TestCase):
             "10Gi",
         )
 
+    def test_control_plane_scrapes_skip_kube_proxy(self) -> None:
+        """Calico eBPF has no kube-proxy pods; keep the remaining control-plane ports."""
+        values = yaml.safe_load(
+            (MONITORING / "controllers/kube-prometheus-stack/release.yaml").read_text(
+                encoding="utf-8"
+            )
+        )["spec"]["values"]
+        self.assertIs(values["kubeProxy"]["enabled"], False)
+        self.assertEqual(values["kubeControllerManager"]["service"]["targetPort"], 10257)
+        self.assertIs(values["kubeControllerManager"]["serviceMonitor"]["https"], True)
+        self.assertIs(
+            values["kubeControllerManager"]["serviceMonitor"]["insecureSkipVerify"], True
+        )
+        self.assertEqual(values["kubeScheduler"]["service"]["targetPort"], 10259)
+        self.assertIs(values["kubeScheduler"]["serviceMonitor"]["https"], True)
+        self.assertIs(
+            values["kubeScheduler"]["serviceMonitor"]["insecureSkipVerify"], True
+        )
+        self.assertEqual(values["kubeEtcd"]["service"]["targetPort"], 2381)
+        self.assertEqual(values["kubeEtcd"]["serviceMonitor"]["scheme"], "http")
+
     def test_postgres_privacy_and_monitoring_credentials(self) -> None:
         """Keep stderr, suppress query text and require a separate monitoring login."""
         chart = K8S / "apps/ankilabs/charts/postgres"
